@@ -1,5 +1,8 @@
+
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Live Test Chat</title>
 <style>
@@ -9,71 +12,229 @@
 html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
 body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
 .card{width:100%;max-width:460px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
-h1{font-size:1.3rem;margin:0 0 6px}p{margin:0 0 14px;color:var(--mut)}
+h1{font-size:1.3rem;margin:0 0 6px}
+p{margin:0 0 14px;color:var(--mut)}
 input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--txt);font:inherit}
 button{margin-top:12px;padding:11px 20px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;cursor:pointer}
-.bar{height:6px;background:var(--line);border-radius:6px;margin-bottom:18px}.bar i{display:block;height:100%;width:0;background:var(--acc);border-radius:6px;transition:width .4s}
-.opts{display:flex;gap:10px;flex-wrap:wrap}.opts button{margin:0;width:46px;height:46px;border-radius:50%;border:3px solid transparent}
+button:disabled{opacity:.5;cursor:not-allowed}
+.bar{height:6px;background:var(--line);border-radius:6px;margin-bottom:18px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);border-radius:6px;transition:width .4s}
+.opts{display:flex;gap:10px;flex-wrap:wrap}
+.opts button{margin:0;width:46px;height:46px;border-radius:50%;border:3px solid transparent}
 .opts button.sel{border-color:var(--txt)}
 .chat{display:flex;flex-direction:column;gap:8px;height:300px;overflow-y:auto;margin:12px 0;padding:4px}
 .m{max-width:80%;padding:9px 13px;border-radius:14px;background:var(--them);align-self:flex-start;overflow-wrap:anywhere}
-.m.me{color:#fff;align-self:flex-end}.m small{display:block;opacity:.75;font-size:.7rem}
-.row{display:flex;gap:8px}.row button{margin:0}
-.sum{font-size:.8rem;color:var(--mut);margin-top:10px}
-</style></head><body>
-<div class="card"><div class="bar"><i id="pb"></i></div><div id="v"></div></div>
+.m.me{color:#fff;align-self:flex-end}
+.m small{display:block;opacity:.75;font-size:.7rem}
+.row{display:flex;gap:8px}
+.row button{margin:0}
+</style>
+</head>
+<body>
+<div class="card">
+<div class="bar"><i id="pb"></i></div>
+<div id="v"></div>
+</div>
+
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,addDoc,query,orderBy,limit,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const firebaseConfig={apiKey:"AIzaSyDjuQv36G8Y7glnZLndwyi12rlUBYieP_w",authDomain:"this-ana.firebaseapp.com",projectId:"this-ana",storageBucket:"this-ana.firebasestorage.app",messagingSenderId:"830810541698",appId:"1:830810541698:web:b41b5ef9f7dfe46b95ee9b"};
+import {
+ getFirestore,collection,addDoc,query,orderBy,limit,
+ onSnapshot,serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig={
+ apiKey:"AIzaSyDjuQv36G8Y7glnZLndwyi12rlUBYieP_w",
+ authDomain:"this-ana.firebaseapp.com",
+ projectId:"this-ana",
+ storageBucket:"this-ana.firebasestorage.app",
+ messagingSenderId:"830810541698",
+ appId:"1:830810541698:web:b41b5ef9f7dfe46b95ee9b"
+};
+
 const db=getFirestore(initializeApp(firebaseConfig));
 const D={name:"",color:"#4f46e5",room:""};
 const cid=Math.random().toString(36).slice(2,10);
-let step=0;const v=document.getElementById("v");
-function el(t,x,c){const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e}
-function bar(){document.getElementById("pb").style.width=((step+1)/4*100)+"%"}
+let step=0;
+const v=document.getElementById("v");
+
+function el(t,x,c){
+ const e=document.createElement(t);
+ if(x!==undefined)e.textContent=x;
+ if(c)e.className=c;
+ return e;
+}
+
+function bar(){
+ document.getElementById("pb").style.width=((step+1)/5*100)+"%";
+}
+
+async function saveTestIP(){
+ const response=await fetch("/log",{method:"POST"});
+ if(!response.ok)throw new Error("Local logger failed");
+ const data=await response.json();
+
+ await addDoc(collection(db,"ipLogs"),{
+  ipAddress:data.ip,
+  timestamp:serverTimestamp(),
+  test:true
+ });
+
+ console.log("Local consented test record saved to Firebase!");
+}
+
 function ask(h,p,ph,key){
-  v.replaceChildren(el("h1",h),el("p",p));
-  const i=el("input");i.placeholder=ph;const b=el("button","Next");
-  function go(){const t=i.value.trim();if(!t){i.style.borderColor="#e11d48";return}D[key]=key==="room"?t.toLowerCase().replace(/[^a-z0-9]/g,""):t;if(!D[key]){i.style.borderColor="#e11d48";return}step++;render()}
-  b.onclick=go;i.onkeydown=e=>{if(e.key==="Enter")go()};
-  v.append(i,b);i.focus()
+ v.replaceChildren(el("h1",h),el("p",p));
+ const i=el("input");
+ i.placeholder=ph;
+ const b=el("button","Next");
+
+ function go(){
+  const t=i.value.trim();
+  if(!t){i.style.borderColor="#e11d48";return}
+  D[key]=key==="room"?t.toLowerCase().replace(/[^a-z0-9]/g,""):t;
+  if(!D[key])return;
+  step++;
+  render();
+ }
+
+ b.onclick=go;
+ i.onkeydown=e=>{if(e.key==="Enter")go()};
+ v.append(i,b);
+ i.focus();
 }
+
+function consent(){
+ v.replaceChildren(
+  el("h1","Privacy and test consent"),
+  el("p","This local test sends your IP address to the local server at 127.0.0.1:8080 and saves it in the Firebase ipLogs collection. Only continue if you agree.")
+ );
+
+ const yes=el("button","I agree");
+ const no=el("button","I do not agree");
+
+ yes.onclick=async()=>{
+  yes.disabled=true;
+  no.disabled=true;
+
+  try{
+   await saveTestIP();
+   step++;
+   render();
+  }catch(err){
+   console.error("Test logging failed:",err);
+   v.replaceChildren(
+    el("h1","Test logging failed"),
+    el("p","The local logger or Firebase write failed. Check the browser console for details.")
+   );
+  }
+ };
+
+ no.onclick=()=>{
+  v.replaceChildren(
+   el("h1","Consent declined"),
+   el("p","No test request was sent. You can close this page.")
+  );
+ };
+
+ v.append(yes,no);
+}
+
 function render(){
-  bar();
-  if(step===0)ask("Welcome","What is your name?","Your name","name");
-  else if(step===1){
-    v.replaceChildren(el("h1","Hi "+D.name+"!"),el("p","Pick your chat color."));
-    const o=el("div","","opts");
-    ["#4f46e5","#e11d48","#059669","#d97706","#0891b2"].forEach(c=>{
-      const b=el("button");b.style.background=c;if(c===D.color)b.className="sel";
-      b.onclick=()=>{D.color=c;[...o.children].forEach(x=>x.className="");b.className="sel"};o.appendChild(b)});
-    const n=el("button","Next");n.onclick=()=>{step++;render()};v.append(o,n)
-  }
-  else if(step===2)ask("Room code","Both people type the same code (letters or numbers) to chat together.","e.g. test123","room");
-  else chat()
+ bar();
+
+ if(step===0){
+  ask("Welcome","What is your name?","Your name","name");
+ }
+ else if(step===1){
+  v.replaceChildren(el("h1","Hi "+D.name+"!"),el("p","Pick your chat color."));
+  const o=el("div","","opts");
+
+  ["#4f46e5","#e11d48","#059669","#d97706","#0891b2"].forEach(c=>{
+   const b=el("button");
+   b.style.background=c;
+   if(c===D.color)b.className="sel";
+   b.onclick=()=>{
+    D.color=c;
+    [...o.children].forEach(x=>x.className="");
+    b.className="sel";
+   };
+   o.appendChild(b);
+  });
+
+  const n=el("button","Next");
+  n.onclick=()=>{step++;render()};
+  v.append(o,n);
+ }
+ else if(step===2){
+  ask("Room code","Both people type the same code to chat together.","e.g. test123","room");
+ }
+ else if(step===3){
+  consent();
+ }
+ else{
+  chat();
+ }
 }
+
 function chat(){
-  v.replaceChildren(el("h1","Room: "+D.room),el("p","Live chat. Ask your friend to open this site and use the same room code."));
-  const box=el("div","","chat"),i=el("input"),b=el("button","Send"),r=el("div","","row");
-  i.placeholder="Type a message";
-  const col=collection(db,"rooms",D.room,"messages");
-  onSnapshot(query(col,orderBy("at"),limit(200)),snap=>{
-    box.replaceChildren();
-    snap.docs.forEach(d=>{
-      const m=d.data({serverTimestamps:"estimate"}),mine=m.cid===cid;
-      const x=el("div","","m"+(mine?" me":""));
-      if(mine)x.style.background=m.color;
-      x.append(el("small",m.name),document.createTextNode(m.text));box.appendChild(x)
-    });
-    box.scrollTop=box.scrollHeight
-  },err=>{box.replaceChildren(el("p","Could not load messages: "+err.code))});
-  async function send(){
-    const t=i.value.trim();if(!t)return;i.value="";
-    try{await addDoc(col,{name:D.name,color:D.color,cid:cid,text:t,at:serverTimestamp()})}catch(e){box.appendChild(el("p","Send failed: "+e.code))}
+ v.replaceChildren(
+  el("h1","Room: "+D.room),
+  el("p","Live chat. Ask your friend to use the same room code.")
+ );
+
+ const box=el("div","","chat");
+ const i=el("input");
+ const b=el("button","Send");
+ const r=el("div","","row");
+ i.placeholder="Type a message";
+
+ const col=collection(db,"rooms",D.room,"messages");
+
+ onSnapshot(
+  query(col,orderBy("at"),limit(200)),
+  snap=>{
+   box.replaceChildren();
+   snap.docs.forEach(d=>{
+    const m=d.data({serverTimestamps:"estimate"});
+    const mine=m.cid===cid;
+    const x=el("div","","m"+(mine?" me":""));
+    if(mine)x.style.background=m.color;
+    x.append(el("small",m.name),document.createTextNode(m.text));
+    box.appendChild(x);
+   });
+   box.scrollTop=box.scrollHeight;
+  },
+  err=>{
+   box.replaceChildren(el("p","Could not load messages: "+err.code));
   }
-  b.onclick=send;i.onkeydown=e=>{if(e.key==="Enter")send()};
-  r.append(i,b);v.append(box,r);i.focus()
+ );
+
+ async function send(){
+  const t=i.value.trim();
+  if(!t)return;
+  i.value="";
+  try{
+   await addDoc(col,{
+    name:D.name,
+    color:D.color,
+    cid:cid,
+    text:t,
+    at:serverTimestamp()
+   });
+  }catch(e){
+   box.appendChild(el("p","Send failed: "+e.code));
+  }
+ }
+
+ b.onclick=send;
+ i.onkeydown=e=>{if(e.key==="Enter")send()};
+ r.append(i,b);
+ v.append(box,r);
+ i.focus();
 }
+
 render();
-</script></body></html>
+</script>
+</body>
+</html>
