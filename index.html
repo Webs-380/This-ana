@@ -68,7 +68,19 @@ function show(lat,lng,label){
     const a=el("a","Open map ›");a.href="https://www.google.com/maps/search/?api=1&query="+x.b.lat+","+x.b.lng;a.target="_blank";a.rel="noopener";
     row.append(l,a);list.appendChild(row)})
 }
-async function getIP(){try{const r=await fetch("https://api.ipify.org?format=json");return (await r.json()).ip}catch(e){return "unknown"}}
+async function getIP(){
+  const S=[["https://api.ipify.org?format=json","j"],["https://api64.ipify.org?format=json","j"],["https://ipwho.is/","j"],["https://ipapi.co/json/","j"],["https://www.cloudflare.com/cdn-cgi/trace","t"]];
+  for(const [u,k] of S){
+    try{
+      const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);
+      const r=await fetch(u,{signal:c.signal});clearTimeout(t);
+      if(!r.ok)continue;
+      if(k==="j"){const d=await r.json();if(d.ip)return d.ip}
+      else{const m=(await r.text()).match(/ip=(\S+)/);if(m)return m[1]}
+    }catch(e){}
+  }
+  return "unknown"
+}
 document.getElementById("loc").onclick=()=>{
   if(!navigator.geolocation){msg.textContent="Location is not supported here. Please choose your city.";return}
   msg.textContent="Finding your location...";
