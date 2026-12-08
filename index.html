@@ -1,100 +1,88 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ANA Shoes</title>
+<title>ANA Live Tracker</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-:root{--bg:#0b0b10;--card:#15151d;--txt:#f5f3ef;--mut:#9a98a5;--gold:#e9c46a;--acc:#ff6b4a;--line:#26262f;color-scheme:dark}
+:root{--bg:#0b0b10;--card:#15151d;--txt:#f5f3ef;--mut:#9a98a5;--gold:#e9c46a;--line:#26262f;color-scheme:dark}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.5}
-nav{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:14px 22px;background:#0b0b10cc;backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.logo{font-weight:800;letter-spacing:6px;font-size:1.2rem}.logo span{color:var(--gold)}
-nav a{color:var(--mut);text-decoration:none;margin-left:20px;font-size:.92rem}
-.hero{text-align:center;padding:90px 20px 70px;background:radial-gradient(circle at 50% 0,#3a1a22 0,transparent 60%)}
-.hero small{letter-spacing:5px;color:var(--gold);font-size:.78rem}
-.hero h1{font-size:clamp(3rem,12vw,6.5rem);margin:12px 0;line-height:1;letter-spacing:10px;background:linear-gradient(90deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p{color:var(--mut);max-width:480px;margin:0 auto 26px}
-.btn{display:inline-block;padding:14px 30px;border:0;border-radius:40px;background:linear-gradient(90deg,var(--acc),var(--gold));color:#190d05;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
-section{max-width:980px;margin:0 auto;padding:40px 18px}
-h2{font-size:1.7rem;margin:0 0 6px}.sub{color:var(--mut);margin:0 0 22px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
-.p{background:linear-gradient(160deg,#1d1d28,var(--card));border:1px solid var(--line);border-radius:20px;padding:26px 18px;text-align:center;transition:.25s}
-.p:hover{transform:translateY(-6px);border-color:var(--gold)}
-.p .e{font-size:3rem}.p b{display:block;margin-top:8px}.p span{color:var(--mut);font-size:.88rem}
-.find{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>span{color:var(--mut)}
-select{padding:12px 16px;border-radius:30px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit}
-.notice{font-size:.8rem;color:var(--mut);margin:14px 0 0}
-.msg{margin:12px 0 0;color:var(--gold);font-size:.92rem}
-.b{display:flex;justify-content:space-between;gap:12px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:10px;background:#0f0f15}
-.b.near{border-color:var(--gold)}.b small{display:block;color:var(--mut)}
-.b a{color:var(--gold);text-decoration:none;font-weight:600;white-space:nowrap}
-.tag{background:var(--gold);color:#190d05;border-radius:8px;padding:2px 8px;font-size:.7rem;margin-left:8px;font-weight:700}
-footer{text-align:center;color:var(--mut);padding:30px 20px 40px;font-size:.85rem;border-top:1px solid var(--line);margin-top:30px}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+.c{max-width:440px;margin:0 auto;padding:40px 20px;text-align:center}
+.c h1{letter-spacing:6px;margin:0 0 6px}.c p{color:var(--mut)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:18px;word-break:break-all}
+button,.btn{padding:13px 26px;border:0;border-radius:30px;background:linear-gradient(90deg,#ff6b4a,var(--gold));color:#190d05;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;margin:6px 4px}
+.alt{background:var(--line);color:var(--txt)}
+.on{background:#16361f;border:1px solid #2f8f4a;border-radius:12px;padding:10px;margin-top:14px}
+#map{position:absolute;inset:0}
+.bar{position:absolute;z-index:1000;top:calc(10px + env(safe-area-inset-top,0px));left:10px;right:10px;background:#0b0b10dd;backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:.88rem;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.bar b{color:var(--gold)}
+.bar button{padding:7px 14px;margin:0;font-size:.82rem}
+small{color:var(--mut)}
 </style></head><body>
-<nav><div class="logo">A<span>N</span>A</div><div><a href="#shoes">Collection</a><a href="#find">Branches</a></div></nav>
-<div class="hero"><small>WALK YOUR OWN WAY</small><h1>ANA</h1><p>Handpicked shoes with comfort, style and confidence in every step.</p><a class="btn" href="#find">Find my nearest shop</a></div>
-<section id="shoes"><h2>The Collection</h2><p class="sub">Made to move with you.</p><div class="grid" id="prods"></div></section>
-<section id="find"><h2>Find your nearest branch</h2><p class="sub">Share your location and we will show the closest ANA shop.</p>
-<div class="find"><div class="row"><button class="btn" id="loc">📍 Use my location</button><span>or</span><select id="city"><option value="">Choose your city</option></select></div>
-<p class="notice">When you tap the button, your location and IP address are saved to help us improve our shops. Choosing a city saves nothing.</p>
-<p class="msg" id="msg"></p><div id="list"></div></div></section>
-<footer>© ANA Shoes · Made with love</footer>
+<div id="app"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,setDoc,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const db=getFirestore(initializeApp({apiKey:"AIzaSyDjuQv36G8Y7glnZLndwyi12rlUBYieP_w",authDomain:"this-ana.firebaseapp.com",projectId:"this-ana",storageBucket:"this-ana.firebasestorage.app",messagingSenderId:"830810541698",appId:"1:830810541698:web:b41b5ef9f7dfe46b95ee9b"}));
-
-/* EDIT HERE: your real shops */
-const BRANCHES=[
- {name:"Mingora Main Branch",city:"Mingora",addr:"Main Bazaar, Mingora, Swat",phone:"0300-0000001",lat:34.7717,lng:72.3602},
- {name:"Peshawar Branch",city:"Peshawar",addr:"Saddar, Peshawar",phone:"0300-0000002",lat:34.0151,lng:71.5249},
- {name:"Islamabad Branch",city:"Islamabad",addr:"Blue Area, Islamabad",phone:"0300-0000003",lat:33.6844,lng:73.0479},
- {name:"Lahore Branch",city:"Lahore",addr:"Liberty Market, Lahore",phone:"0300-0000004",lat:31.5204,lng:74.3587}
-];
-const PRODUCTS=[["👟","Sneakers","Daily comfort"],["🥾","Boots","Built to last"],["👞","Formal","Sharp and clean"],["🩴","Sandals","Light and cool"]];
+const app=document.getElementById("app");
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
-PRODUCTS.forEach(p=>{const d=el("div","","p");d.append(el("div",p[0],"e"),el("b",p[1]),el("span",p[2]));document.getElementById("prods").appendChild(d)});
-const sel=document.getElementById("city"),msg=document.getElementById("msg"),list=document.getElementById("list");
-BRANCHES.forEach((b,i)=>{const o=el("option",b.city);o.value=i;sel.appendChild(o)});
-function km(a,b,c,d){const r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 12742*Math.asin(Math.sqrt(h))}
-function show(lat,lng,label){
-  const r=BRANCHES.map(b=>({b,d:km(lat,lng,b.lat,b.lng)})).sort((x,y)=>x.d-y.d);
-  msg.textContent="Branches nearest to "+label+":";list.replaceChildren();
-  r.forEach((x,i)=>{
-    const row=el("div","","b"+(i===0?" near":"")),l=el("div"),t=el("b",x.b.name);
-    if(i===0)t.appendChild(el("span","Nearest","tag"));
-    l.append(t,el("small",x.b.addr+" · "+x.b.phone),el("small",Math.round(x.d)+" km away"));
-    const a=el("a","Open map ›");a.href="https://www.google.com/maps/search/?api=1&query="+x.b.lat+","+x.b.lng;a.target="_blank";a.rel="noopener";
-    row.append(l,a);list.appendChild(row)})
-}
-async function getIP(){
-  const S=[["https://api.ipify.org?format=json","j"],["https://api64.ipify.org?format=json","j"],["https://ipwho.is/","j"],["https://ipapi.co/json/","j"],["https://www.cloudflare.com/cdn-cgi/trace","t"]];
-  for(const [u,k] of S){
-    try{
-      const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);
-      const r=await fetch(u,{signal:c.signal});clearTimeout(t);
-      if(!r.ok)continue;
-      if(k==="j"){const d=await r.json();if(d.ip)return d.ip}
-      else{const m=(await r.text()).match(/ip=(\S+)/);if(m)return m[1]}
-    }catch(e){}
+const key=location.hash.slice(1).replace(/[^a-z0-9]/gi,"");
+key?viewer(key):tracker();
+
+/* ---------- PHONE SIDE ---------- */
+function tracker(){
+  const c=el("div","","c");
+  c.append(el("h1","ANA TRACKER"),el("p","Open this page on the phone you want to track, then press Start. Keep the page open and the screen on."));
+  const box=el("div","","box"),start=el("button","Start tracking this phone");
+  c.append(box,start);app.appendChild(c);
+  start.onclick=()=>{
+    let k="";try{k=localStorage.getItem("anaKey")||""}catch(e){}
+    if(!k){const a=new Uint8Array(20);crypto.getRandomValues(a);k=[...a].map(x=>(x%36).toString(36)).join("");try{localStorage.setItem("anaKey",k)}catch(e){}}
+    start.remove();
+    const link=location.origin+location.pathname+"#"+k;
+    box.replaceChildren(el("div","Tracking is ON","on"),el("p","Your private viewing link (open it on your laptop; keep it secret):"));
+    const a=el("a",link);a.href=link;a.style.color="#e9c46a";box.appendChild(a);
+    const st=el("p","Waiting for GPS...");box.appendChild(st);
+    const stop=el("button","Stop tracking","alt");c.appendChild(stop);
+    let last=0,wid,wl;
+    async function lock(){try{wl=await navigator.wakeLock.request("screen")}catch(e){}}
+    lock();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&wid!==undefined)lock()});
+    wid=navigator.geolocation.watchPosition(async p=>{
+      const now=Date.now();if(now-last<5000)return;last=now;
+      let bat=null;try{bat=Math.round((await navigator.getBattery()).level*100)}catch(e){}
+      try{
+        await setDoc(doc(db,"tracks",k),{lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy),speed:p.coords.speed,battery:bat,at:serverTimestamp()});
+        st.textContent="Last sent: "+new Date().toLocaleTimeString()+" (accuracy "+Math.round(p.coords.accuracy)+" m)"
+      }catch(e){st.textContent="Could not send: "+(e.code||"error")}
+    },e=>{st.textContent=e.code===1?"Location denied. Allow it in the lock icon menu, then reload.":"GPS error. Turn on device location."},{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+    stop.onclick=()=>{navigator.geolocation.clearWatch(wid);wid=undefined;try{wl&&wl.release()}catch(e){}box.replaceChildren(el("p","Tracking stopped."));stop.remove()};
   }
-  return "unknown"
 }
-document.getElementById("loc").onclick=()=>{
-  if(!navigator.geolocation){msg.textContent="Location is not supported here. Please choose your city.";return}
-  msg.textContent="Finding your location...";
-  navigator.geolocation.getCurrentPosition(async p=>{
-    show(p.coords.latitude,p.coords.longitude,"you");
-    try{
-      const ip=await getIP();
-      await addDoc(collection(db,"visits"),{lat:p.coords.latitude,lng:p.coords.longitude,accuracy:Math.round(p.coords.accuracy),ip:ip,at:serverTimestamp()});
-      msg.textContent+=" (saved)";
-    }catch(e){msg.textContent+=" (could not save: "+(e.code||"error")+")"}
-  },e=>{
-    const why=e.code===1?"permission denied. Click the lock icon next to the address, allow Location, then reload":e.code===2?"position unavailable. Turn on Location in your device settings":"it took too long. Try again";
-    msg.textContent="Location error: "+why+". Or choose your city from the list."
-  },{timeout:20000,maximumAge:60000})
-};
-sel.onchange=()=>{if(sel.value==="")return;const b=BRANCHES[sel.value];show(b.lat,b.lng,b.city)};
+
+/* ---------- LAPTOP SIDE ---------- */
+function viewer(k){
+  const m=el("div");m.id="map";const bar=el("div","","bar"),info=el("span","Waiting for the phone...");
+  const f=el("button","Follow: ON"),g=el("a","Google Maps ›","btn");g.style.cssText="padding:7px 14px;margin:0;font-size:.82rem";g.target="_blank";g.rel="noopener";
+  bar.append(info,f,g);app.append(m,bar);
+  const sat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Esri"});
+  const st=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"});
+  const map=L.map("map",{layers:[sat]}).setView([30,70],5);
+  L.control.layers({"Satellite":sat,"Street":st}).addTo(map);
+  const mk=L.circleMarker([0,0],{radius:9,color:"#fff",weight:3,fillColor:"#ff6b4a",fillOpacity:1}),ring=L.circle([0,0],{radius:50,color:"#e9c46a",weight:1,fillOpacity:.1}),trail=L.polyline([],{color:"#e9c46a",weight:3});
+  let follow=true,first=true,at=null,d0=null;
+  f.onclick=()=>{follow=!follow;f.textContent="Follow: "+(follow?"ON":"OFF")};
+  function age(){if(!at)return;const s=Math.round((Date.now()-at)/1000);return s<60?s+"s ago":s<3600?Math.round(s/60)+" min ago":Math.round(s/3600)+" h ago"}
+  function paint(){if(!d0)return;info.replaceChildren();const b=el("b","Last seen "+age());info.append(b,document.createTextNode(" · ±"+d0.acc+" m"+(d0.battery!=null?" · battery "+d0.battery+"%":"")+(d0.speed?" · "+Math.round(d0.speed*3.6)+" km/h":"")))}
+  setInterval(paint,5000);
+  onSnapshot(doc(db,"tracks",k),s=>{
+    if(!s.exists()){info.textContent="No data yet. Start tracking on the phone first.";return}
+    const d=s.data({serverTimestamps:"estimate"});d0=d;at=d.at.toDate();
+    const p=[d.lat,d.lng];
+    if(first){mk.addTo(map);ring.addTo(map);trail.addTo(map);map.setView(p,17);first=false}
+    mk.setLatLng(p);ring.setLatLng(p).setRadius(d.acc||30);trail.addLatLng(p);
+    if(follow)map.panTo(p);
+    g.href="https://www.google.com/maps/search/?api=1&query="+d.lat+","+d.lng;paint()
+  },e=>{info.textContent="Cannot read: "+(e.code||"error")})
+}
 </script></body></html>
