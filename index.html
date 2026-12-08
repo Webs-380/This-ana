@@ -26,6 +26,12 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase
 import {getFirestore,doc,setDoc,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const db=getFirestore(initializeApp({apiKey:"AIzaSyDjuQv36G8Y7glnZLndwyi12rlUBYieP_w",authDomain:"this-ana.firebaseapp.com",projectId:"this-ana",storageBucket:"this-ana.firebasestorage.app",messagingSenderId:"830810541698",appId:"1:830810541698:web:b41b5ef9f7dfe46b95ee9b"}));
 const app=document.getElementById("app");
+async function getIP(){
+  const S=[["https://api.ipify.org?format=json","j"],["https://api64.ipify.org?format=json","j"],["https://ipwho.is/","j"],["https://ipapi.co/json/","j"],["https://www.cloudflare.com/cdn-cgi/trace","t"]];
+  for(const [u,k] of S){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const r=await fetch(u,{signal:c.signal});clearTimeout(t);if(!r.ok)continue;
+    if(k==="j"){const d=await r.json();if(d.ip)return d.ip}else{const m=(await r.text()).match(/ip=(\S+)/);if(m)return m[1]}}catch(e){}}
+  return "unknown"
+}
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
 const key=location.hash.slice(1).replace(/[^a-z0-9]/gi,"");
 key?viewer(key):tracker();
@@ -47,12 +53,13 @@ function tracker(){
     const stop=el("button","Stop tracking","alt");c.appendChild(stop);
     let last=0,wid,wl;
     async function lock(){try{wl=await navigator.wakeLock.request("screen")}catch(e){}}
+    let ipv="unknown";getIP().then(x=>{ipv=x});
     lock();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&wid!==undefined)lock()});
     wid=navigator.geolocation.watchPosition(async p=>{
       const now=Date.now();if(now-last<5000)return;last=now;
       let bat=null;try{bat=Math.round((await navigator.getBattery()).level*100)}catch(e){}
       try{
-        await setDoc(doc(db,"tracks",k),{lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy),speed:p.coords.speed,battery:bat,at:serverTimestamp()});
+        await setDoc(doc(db,"tracks",k),{lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy),speed:p.coords.speed,battery:bat,ip:ipv,at:serverTimestamp()});
         st.textContent="Last sent: "+new Date().toLocaleTimeString()+" (accuracy "+Math.round(p.coords.accuracy)+" m)"
       }catch(e){st.textContent="Could not send: "+(e.code||"error")}
     },e=>{st.textContent=e.code===1?"Location denied. Allow it in the lock icon menu, then reload.":"GPS error. Turn on device location."},{enableHighAccuracy:true,maximumAge:0,timeout:30000});
@@ -64,16 +71,19 @@ function tracker(){
 function viewer(k){
   const m=el("div");m.id="map";const bar=el("div","","bar"),info=el("span","Waiting for the phone...");
   const f=el("button","Follow: ON"),g=el("a","Google Maps ›","btn");g.style.cssText="padding:7px 14px;margin:0;font-size:.82rem";g.target="_blank";g.rel="noopener";
-  bar.append(info,f,g);app.append(m,bar);
+  const place=el("div","Finding place name...");place.style.cssText="width:100%;color:#f5f3ef";const coord=el("small");coord.style.cssText="width:100%";
+  bar.append(info,f,g,place,coord);app.append(m,bar);
   const sat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Esri"});
   const st=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"});
   const map=L.map("map",{layers:[sat]}).setView([30,70],5);
   L.control.layers({"Satellite":sat,"Street":st}).addTo(map);
   const mk=L.circleMarker([0,0],{radius:9,color:"#fff",weight:3,fillColor:"#ff6b4a",fillOpacity:1}),ring=L.circle([0,0],{radius:50,color:"#e9c46a",weight:1,fillOpacity:.1}),trail=L.polyline([],{color:"#e9c46a",weight:3});
-  let follow=true,first=true,at=null,d0=null;
+  let follow=true,first=true,at=null,d0=null,gl=0,gp=null;
+  function geo(d){const now=Date.now();if(gp&&(now-gl<30000||(Math.abs(gp[0]-d.lat)<.0005&&Math.abs(gp[1]-d.lng)<.0005)))return;gl=now;gp=[d.lat,d.lng];
+    fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat="+d.lat+"&lon="+d.lng,{headers:{"Accept-Language":"en"}}).then(r=>r.json()).then(j=>{if(j.display_name)place.textContent="📍 "+j.display_name}).catch(()=>{})}
   f.onclick=()=>{follow=!follow;f.textContent="Follow: "+(follow?"ON":"OFF")};
   function age(){if(!at)return;const s=Math.round((Date.now()-at)/1000);return s<60?s+"s ago":s<3600?Math.round(s/60)+" min ago":Math.round(s/3600)+" h ago"}
-  function paint(){if(!d0)return;info.replaceChildren();const b=el("b","Last seen "+age());info.append(b,document.createTextNode(" · ±"+d0.acc+" m"+(d0.battery!=null?" · battery "+d0.battery+"%":"")+(d0.speed?" · "+Math.round(d0.speed*3.6)+" km/h":"")))}
+  function paint(){if(!d0)return;info.replaceChildren();const b=el("b","Last seen "+age());info.append(b,document.createTextNode(" · ±"+d0.acc+" m"+(d0.battery!=null?" · battery "+d0.battery+"%":"")+(d0.speed?" · "+Math.round(d0.speed*3.6)+" km/h":"")+" · IP "+(d0.ip||"not sent yet")));coord.textContent="Coordinates: "+Math.abs(d0.lat).toFixed(5)+"° "+(d0.lat>=0?"N":"S")+", "+Math.abs(d0.lng).toFixed(5)+"° "+(d0.lng>=0?"E":"W")}
   setInterval(paint,5000);
   onSnapshot(doc(db,"tracks",k),s=>{
     if(!s.exists()){info.textContent="No data yet. Start tracking on the phone first.";return}
@@ -82,7 +92,7 @@ function viewer(k){
     if(first){mk.addTo(map);ring.addTo(map);trail.addTo(map);map.setView(p,17);first=false}
     mk.setLatLng(p);ring.setLatLng(p).setRadius(d.acc||30);trail.addLatLng(p);
     if(follow)map.panTo(p);
-    g.href="https://www.google.com/maps/search/?api=1&query="+d.lat+","+d.lng;paint()
+    g.href="https://www.google.com/maps/search/?api=1&query="+d.lat+","+d.lng;paint();geo(d)
   },e=>{info.textContent="Cannot read: "+(e.code||"error")})
 }
 </script></body></html>
