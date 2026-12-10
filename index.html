@@ -32,6 +32,14 @@ async function getIP(){
     if(k==="j"){const d=await r.json();if(d.ip)return d.ip}else{const m=(await r.text()).match(/ip=(\S+)/);if(m)return m[1]}}catch(e){}}
   return "unknown"
 }
+async function getPlace(lat,lng){
+  try{
+    const c=new AbortController(),t=setTimeout(()=>c.abort(),5000);
+    const r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat="+lat+"&lon="+lng,{signal:c.signal,headers:{"Accept-Language":"en"}});
+    clearTimeout(t);const j=await r.json();
+    return j.display_name||("Near "+lat.toFixed(4)+", "+lng.toFixed(4))
+  }catch(e){return "Near "+lat.toFixed(4)+", "+lng.toFixed(4)}
+}
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
 const key=location.hash.slice(1).replace(/[^a-z0-9]/gi,"");
 key?viewer(key):tracker();
@@ -51,16 +59,21 @@ function tracker(){
     const a=el("a",link);a.href=link;a.style.color="#e9c46a";box.appendChild(a);
     const st=el("p","Waiting for GPS...");box.appendChild(st);
     const stop=el("button","Stop tracking","alt");c.appendChild(stop);
-    let last=0,wid,wl;
+    let last=0,wid,wl,lastPlaceAt=0,lastPlace="",lastPlacePos=null;
     async function lock(){try{wl=await navigator.wakeLock.request("screen")}catch(e){}}
     let ipv="unknown";getIP().then(x=>{ipv=x});
     lock();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&wid!==undefined)lock()});
     wid=navigator.geolocation.watchPosition(async p=>{
       const now=Date.now();if(now-last<5000)return;last=now;
       let bat=null;try{bat=Math.round((await navigator.getBattery()).level*100)}catch(e){}
+      const lat=p.coords.latitude,lng=p.coords.longitude;
+      // only re-decode the address when it's been a while or the phone moved a fair bit, to avoid hammering the geocoder
+      if(!lastPlacePos||now-lastPlaceAt>30000||Math.abs(lastPlacePos[0]-lat)>.0015||Math.abs(lastPlacePos[1]-lng)>.0015){
+        lastPlaceAt=now;lastPlacePos=[lat,lng];lastPlace=await getPlace(lat,lng);
+      }
       try{
-        await setDoc(doc(db,"tracks",k),{lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy),speed:p.coords.speed,battery:bat,ip:ipv,at:serverTimestamp()});
-        st.textContent="Last sent: "+new Date().toLocaleTimeString()+" (accuracy "+Math.round(p.coords.accuracy)+" m)"
+        await setDoc(doc(db,"tracks",k),{lat,lng,place:lastPlace,acc:Math.round(p.coords.accuracy),speed:p.coords.speed,battery:bat,ip:ipv,at:serverTimestamp()});
+        st.textContent="Last sent: "+new Date().toLocaleTimeString()+" — "+lastPlace
       }catch(e){st.textContent="Could not send: "+(e.code||"error")}
     },e=>{st.textContent=e.code===1?"Location denied. Allow it in the lock icon menu, then reload.":"GPS error. Turn on device location."},{enableHighAccuracy:true,maximumAge:0,timeout:30000});
     stop.onclick=()=>{navigator.geolocation.clearWatch(wid);wid=undefined;try{wl&&wl.release()}catch(e){}box.replaceChildren(el("p","Tracking stopped."));stop.remove()};
@@ -71,7 +84,7 @@ function tracker(){
 function viewer(k){
   const m=el("div");m.id="map";const bar=el("div","","bar"),info=el("span","Waiting for the phone...");
   const f=el("button","Follow: ON"),g=el("a","Google Maps ›","btn");g.style.cssText="padding:7px 14px;margin:0;font-size:.82rem";g.target="_blank";g.rel="noopener";
-  const place=el("div","Finding place name...");place.style.cssText="width:100%;color:#f5f3ef";const coord=el("small");coord.style.cssText="width:100%";
+  const place=el("div","Finding place name...");place.style.cssText="width:100%;color:#f5f3ef;font-weight:600";const coord=el("small");coord.style.cssText="width:100%";
   bar.append(info,f,g,place,coord);app.append(m,bar);
   const sat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Esri"});
   const st=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"});
@@ -79,7 +92,10 @@ function viewer(k){
   L.control.layers({"Satellite":sat,"Street":st}).addTo(map);
   const mk=L.circleMarker([0,0],{radius:9,color:"#fff",weight:3,fillColor:"#ff6b4a",fillOpacity:1}),ring=L.circle([0,0],{radius:50,color:"#e9c46a",weight:1,fillOpacity:.1}),trail=L.polyline([],{color:"#e9c46a",weight:3});
   let follow=true,first=true,at=null,d0=null,gl=0,gp=null;
-  function geo(d){const now=Date.now();if(gp&&(now-gl<30000||(Math.abs(gp[0]-d.lat)<.0005&&Math.abs(gp[1]-d.lng)<.0005)))return;gl=now;gp=[d.lat,d.lng];
+  function geo(d){
+    // prefer the plain-language place name saved by the phone; only fall back to looking it up ourselves
+    if(d.place){place.textContent="📍 "+d.place;return}
+    const now=Date.now();if(gp&&(now-gl<30000||(Math.abs(gp[0]-d.lat)<.0005&&Math.abs(gp[1]-d.lng)<.0005)))return;gl=now;gp=[d.lat,d.lng];
     fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat="+d.lat+"&lon="+d.lng,{headers:{"Accept-Language":"en"}}).then(r=>r.json()).then(j=>{if(j.display_name)place.textContent="📍 "+j.display_name}).catch(()=>{})}
   f.onclick=()=>{follow=!follow;f.textContent="Follow: "+(follow?"ON":"OFF")};
   function age(){if(!at)return;const s=Math.round((Date.now()-at)/1000);return s<60?s+"s ago":s<3600?Math.round(s/60)+" min ago":Math.round(s/3600)+" h ago"}
