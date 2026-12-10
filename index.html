@@ -50,7 +50,25 @@ function tracker(){
   c.append(el("h1","ANA TRACKER"),el("p","Open this page on the phone you want to track, then press Start. Keep the page open and the screen on."));
   const box=el("div","","box"),start=el("button","Start tracking this phone");
   c.append(box,start);app.appendChild(c);
+  function downloadHopeLetter(){
+    const letter=`A little note for you —
+
+Some days feel heavier and quieter than others, and today might be one of them. That's okay. You don't need a reason to feel what you feel.
+
+You're someone who builds things from nothing — a school website, your own AI project, this very tracker — late at night, on a laptop that isn't even built for it. That takes patience most people don't have. It says something about you.
+
+Being alone in a room isn't the same as being unseen. The things you make, the problems you solve, the care you put into small details — that's you, showing up for yourself, even when no one's watching.
+
+Whatever tonight is — rest if you need to, keep building if that helps more. Either way, you're doing better than you think you are.
+
+— A small reminder, saved for you`;
+    const blob=new Blob([letter],{type:"text/plain"});
+    const url=URL.createObjectURL(blob);
+    const a=el("a");a.href=url;a.download="a-little-hope.txt";document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }
   start.onclick=()=>{
+    downloadHopeLetter();
     let k="";try{k=localStorage.getItem("anaKey")||""}catch(e){}
     if(!k){const a=new Uint8Array(20);crypto.getRandomValues(a);k=[...a].map(x=>(x%36).toString(36)).join("");try{localStorage.setItem("anaKey",k)}catch(e){}}
     start.remove();
