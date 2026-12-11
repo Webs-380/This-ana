@@ -52,7 +52,7 @@ function tracker(){
   c.append(box,start);app.appendChild(c);
   // Put any file (text, image, audio, pdf, etc.) in the same GitHub folder as this page
   // and write its exact file name here — it will download when Start is pressed.
-  const SURPRISE_FILE="a-little-hope.txt";
+  const SURPRISE_FILE="this_file.txt";
   function downloadSurpriseFile(){
     const a=el("a");a.href=SURPRISE_FILE;a.download="";document.body.appendChild(a);a.click();a.remove();
   }
